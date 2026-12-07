@@ -32,7 +32,7 @@ Graduated in Forestry, but somehow ended up spending more time writing code and 
 
 ### GitHub Stats
 
-<img src="./streak.svg" alt="GitHub Streak" />
+<img src="https://streak-stats.demolab.com?user=Zirosaur&theme=github-dark-blue&hide_border=true" alt="GitHub Streak" />
 
 <br>
 
