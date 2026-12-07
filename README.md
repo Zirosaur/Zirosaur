@@ -36,7 +36,7 @@ Graduated in Forestry, but somehow ended up spending more time writing code and 
 
 <br>
 
-<img src="[https://github-readme-activity-graph.vercel.app/graph?username=Zirosaur](https://github.com/Zirosaur/Zirosaur/blob/main/.github/workflows/readme-stats.yml)&theme=tokyo-night&hide_border=true&area=true" width="100%" alt="Contribution Graph" />
+<img src="./activity-graph.svg" width="100%" alt="Contribution Graph" />
 
 ---
 
