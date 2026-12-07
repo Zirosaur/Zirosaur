@@ -36,7 +36,7 @@ Graduated in Forestry, but somehow ended up spending more time writing code and 
 
 <br>
 
-<img src="./activity-graph.svg" width="100%" alt="Contribution Graph" />
+<img src="./readme-stats.yml" width="100%" alt="Contribution Graph" />
 
 ---
 
