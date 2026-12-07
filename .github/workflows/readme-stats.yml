@@ -1,0 +1,72 @@
+name: Update GitHub README Stats
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # Update otomatis setiap hari jam 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-streak:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Streak SVG
+        uses: DenverCoder1/github-readme-streak-stats@main
+        with:
+          user: Zirosaur
+          theme: github-dark-blue
+          hide_border: true
+          output: streak.svg
+
+      - name: Commit Streak SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add streak.svg
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update streak stats"
+          git push
+
+  update-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate Activity Graph SVG
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 https://github.com/Ashutosh00710/github-readme-activity-graph.git /tmp/graph
+          cd /tmp/graph && npm install --omit=dev
+          node -e '
+            const fs = require("fs");
+            const { fetchContributions } = require("/tmp/graph/dist/fetcher");
+            const { createGraph } = require("/tmp/graph/dist/GraphCards");
+            (async () => {
+              const data = await fetchContributions("Zirosaur");
+              const svg = await createGraph(data, {
+                theme: "tokyo-night",
+                hide_border: true,
+                area: true
+              });
+              fs.writeFileSync("activity-graph.svg", svg);
+            })();
+          '
+
+      - name: Commit Activity Graph SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add activity-graph.svg
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update activity graph"
+          git push
