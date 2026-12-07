@@ -12,8 +12,6 @@ Graduated in Forestry, but somehow ended up spending more time writing code and 
 
 ### Featured Projects
 
-**[HyprDiscover](https://github.com/Zirosaur/HyprDiscover)** `[stable]` — Lightweight GTK4 & Python package update manager with Waybar integration for Hyprland.
-
 **[Sentinel](https://sentinel.valkup.com)** `[active]` — Multi-tenant Discord bot and web dashboard built with TypeScript.
 
 **Android Apps (`anindo` / `korindo` / `movindo`)** `[stable]` — Native Kotlin & Jetpack Compose streaming clients with offline support.
