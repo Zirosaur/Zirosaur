@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" width="100%" height="120">
+  <rect width="900" height="120" rx="12" fill="#1a1b26" />
+  <text x="50%" y="54" fill="#c0caf5" font-size="15" font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">Contribution Graph — @Zirosaur</text>
+  <text x="50%" y="78" fill="#787c99" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Activity graph service temporarily unreachable · Will retry daily</text>
+</svg>
