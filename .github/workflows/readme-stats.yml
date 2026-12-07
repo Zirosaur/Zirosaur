@@ -1,30 +1,67 @@
-name: Update Activity Graph
+name: Update GitHub README Stats
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 0 * * *" # Update otomatis setiap hari jam 00:00 UTC
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  update-streak:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Streak SVG
+        uses: DenverCoder1/github-readme-streak-stats@main
+        with:
+          user: Zirosaur
+          theme: github-dark-blue
+          hide_border: true
+          output: streak.svg
+
+      - name: Commit Streak SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add streak.svg
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update streak stats"
+          git push
+
   update-graph:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Generate Activity Graph SVG
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          URL="https://github-readme-activity-graph.vercel.app/graph?username=Zirosaur&theme=tokyo-night&hide_border=true&area=true"
-          curl -fsSL --max-time 15 "$URL" -o activity-graph.svg || cat <<'EOF' > activity-graph.svg
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" width="100%" height="120">
-            <rect width="900" height="120" rx="12" fill="#1a1b26" />
-            <text x="50%" y="54" fill="#c0caf5" font-size="15" font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">Contribution Graph — @Zirosaur</text>
-            <text x="50%" y="78" fill="#787c99" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Activity data temporarily unavailable · Auto-syncs daily</text>
-          </svg>
-          EOF
+          git clone --depth 1 https://github.com/Ashutosh00710/github-readme-activity-graph.git /tmp/graph
+          cd /tmp/graph && npm install --omit=dev
+          node -e '
+            const fs = require("fs");
+            const { fetchContributions } = require("/tmp/graph/dist/fetcher");
+            const { createGraph } = require("/tmp/graph/dist/GraphCards");
+            (async () => {
+              const data = await fetchContributions("Zirosaur");
+              const svg = await createGraph(data, {
+                theme: "tokyo-night",
+                hide_border: true,
+                area: true
+              });
+              fs.writeFileSync("activity-graph.svg", svg);
+            })();
+          '
 
       - name: Commit Activity Graph SVG
         run: |
