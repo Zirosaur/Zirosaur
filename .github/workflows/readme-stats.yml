@@ -16,17 +16,136 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Generate Activity Graph SVG
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          URL="https://github-readme-activity-graph.vercel.app/graph?username=Zirosaur&theme=tokyo-night&hide_border=true&area=true"
-          if ! curl -fsSL --max-time 20 "$URL" -o activity-graph.svg || ! grep -q "<svg" activity-graph.svg; then
-            cat <<'EOF' > activity-graph.svg
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 120" width="100%" height="120">
-            <rect width="900" height="120" rx="12" fill="#1a1b26" />
-            <text x="50%" y="54" fill="#c0caf5" font-size="15" font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">Contribution Graph — @Zirosaur</text>
-            <text x="50%" y="78" fill="#787c99" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Activity graph service temporarily unreachable · Will retry daily</text>
-          </svg>
-          EOF
-          fi
+          node -e '
+            const fs = require("fs");
+            const https = require("https");
+
+            const username = "Zirosaur";
+            const token = process.env.GITHUB_TOKEN;
+
+            const query = JSON.stringify({
+              query: `
+                query($login: String!) {
+                  user(login: $login) {
+                    contributionsCollection {
+                      contributionCalendar {
+                        weeks {
+                          contributionDays {
+                            date
+                            contributionCount
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              `,
+              variables: { login: username }
+            });
+
+            function fetchGraphQL() {
+              return new Promise((resolve, reject) => {
+                const req = https.request(
+                  {
+                    hostname: "api.github.com",
+                    path: "/graphql",
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      "Content-Length": Buffer.byteLength(query),
+                      "User-Agent": "Zirosaur-Activity-Graph",
+                      "Authorization": `Bearer ${token}`
+                    }
+                  },
+                  (res) => {
+                    let body = "";
+                    res.on("data", (c) => (body += c));
+                    res.on("end", () => {
+                      try {
+                        const json = JSON.parse(body);
+                        if (json.errors) return reject(new Error(JSON.stringify(json.errors)));
+                        resolve(json.data.user.contributionsCollection.contributionCalendar.weeks);
+                      } catch (err) {
+                        reject(err);
+                      }
+                    });
+                  }
+                );
+                req.on("error", reject);
+                req.write(query);
+                req.end();
+              });
+            }
+
+            (async () => {
+              const weeks = await fetchGraphQL();
+              const days = weeks.flatMap((w) => w.contributionDays).slice(-31);
+
+              const width = 900;
+              const height = 260;
+              const left = 50;
+              const right = 24;
+              const top = 48;
+              const bottom = 38;
+
+              const plotW = width - left - right;
+              const plotH = height - top - bottom;
+              const maxVal = Math.max(1, ...days.map((d) => d.contributionCount));
+
+              const pts = days.map((d, i) => {
+                const x = left + (i / Math.max(1, days.length - 1)) * plotW;
+                const y = top + plotH - (d.contributionCount / maxVal) * plotH;
+                return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), ...d };
+              });
+
+              const line = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+              const area = `${line} L ${pts[pts.length - 1].x} ${top + plotH} L ${pts[0].x} ${top + plotH} Z`;
+
+              const grid = [0, 0.25, 0.5, 0.75, 1]
+                .map((r) => {
+                  const y = (top + plotH - r * plotH).toFixed(1);
+                  const label = Math.round(maxVal * r);
+                  return `
+                    <line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#292e42" stroke-dasharray="4 4" stroke-width="1" />
+                    <text x="${left - 10}" y="${Number(y) + 4}" fill="#787c99" font-size="11" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${label}</text>
+                  `;
+                })
+                .join("");
+
+              const xTicks = pts
+                .filter((_, idx) => idx % 5 === 0 || idx === pts.length - 1)
+                .map((p) => `<text x="${p.x}" y="${top + plotH + 22}" fill="#787c99" font-size="11" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${p.date.slice(5)}</text>`)
+                .join("");
+
+              const dots = pts
+                .map((p) => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#7aa2f7" stroke="#1a1b26" stroke-width="1.5"><title>${p.date}: ${p.contributionCount} contributions</title></circle>`)
+                .join("");
+
+              const total = days.reduce((sum, d) => sum + d.contributionCount, 0);
+
+              const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" height="${height}">
+                <defs>
+                  <linearGradient id="tokyoGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#7aa2f7" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="#7aa2f7" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <rect width="${width}" height="${height}" rx="12" fill="#1a1b26" />
+                <text x="${left}" y="26" fill="#c0caf5" font-size="14" font-weight="600" font-family="system-ui, -apple-system, sans-serif">Contribution Activity · Last 31 Days</text>
+                <text x="${width - right}" y="26" fill="#9aa5ce" font-size="12" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Total: ${total}</text>
+                ${grid}
+                <path d="${area}" fill="url(#tokyoGrad)" />
+                <path d="${line}" fill="none" stroke="#7aa2f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                ${dots}
+                ${xTicks}
+              </svg>`;
+
+              fs.writeFileSync("activity-graph.svg", svg);
+            })();
+          '
 
       - name: Commit Activity Graph SVG
         run: |
